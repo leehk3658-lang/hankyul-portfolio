@@ -67,7 +67,7 @@ function renderLive(rows, state, code) {
   const labels = {fresh:'정상', stale:'오래된 값', unavailable:'조회 실패', idle:'조회 대기'};
   badge('status', state, labels[state] + (state === 'idle' ? '' : ' · ' + state));
   const detail = errors[code]?.join(' · ') ?? '';
-  const refreshFailed = state === 'stale' && detail && code !== 'previous_day';
+  const refreshFailed = (state === 'stale' || state === 'unavailable') && detail && code !== 'previous_day';
   $('message').textContent = refreshFailed ? '갱신 실패 · ' + detail : detail;
 }
 
