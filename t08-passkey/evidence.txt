@@ -1,0 +1,38 @@
+로컬 통합 시험 · SQLite · Node 가상 인증기 · 개인키는 테스트 프로세스 메모리에만 보관. 쿠키 값 전부 생략.
+A GET /api/notes → 401 {"error":"패스키 로그인이 필요합니다."}
+A POST /api/register/options → 200 {"challenge":"Baw-y8EZ4izAF0tazEEUs7X3ObM6tUDvb4X5_YUd1ME","rp":{"name":"관찰의 기록","id":"fixture.example"},"user":{"id":"hdHMJtycbb2yGj1v17SeytkqjU3JXWiaHf77YhzYZvk","name":"노트 hdHMJtyc","displayName":""},"pubKeyCredParams":[{"alg":-7,"type":"public-key"},{"alg":-257,"type":"public-key"}],"timeout":60000,"attestation":"none","excludeCredentials":[],"authenticatorSelection":{"residentKey":"required","userVerification":"required","requireResidentKey":true},"extensions":{"credProps":true},"hints":[]}
+등록 대화상자 취소에 해당하는 검증 요청 생략 → 자격 증명 0개
+A POST /api/register/options → 200 {"challenge":"ZYLyrofyiSJdH8mRtTJ63DYn4mgA5ZqVa8Ee4jSxM7E","rp":{"name":"관찰의 기록","id":"fixture.example"},"user":{"id":"oh1ncT4TJultYeOuQSL0V3zg6a7bjkE6y9RcrsQgq3g","name":"노트 oh1ncT4T","displayName":""},"pubKeyCredParams":[{"alg":-7,"type":"public-key"},{"alg":-257,"type":"public-key"}],"timeout":60000,"attestation":"none","excludeCredentials":[],"authenticatorSelection":{"residentKey":"required","userVerification":"required","requireResidentKey":true},"extensions":{"credProps":true},"hints":[]}
+등록 요청 본문 {"credential":{"id":"obKXbLDKZKnBgV-GoxcXAoovnF9ffn33cNPpsnKYy-g","rawId":"obKXbLDKZKnBgV-GoxcXAoovnF9ffn33cNPpsnKYy-g","type":"public-key","clientExtensionResults":{},"response":{"clientDataJSON":"eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwib3JpZ2luIjoiaHR0cHM6Ly9maXh0dXJlLmV4YW1wbGUiLCJjaGFsbGVuZ2UiOiJaWUx5cm9meWlTSmRIOG1SdFRKNjNEWW40bWdBNVpxVmE4RWU0alN4TTdFIn0","attestationObject":"o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVikmDspU7OoVn1Tn9K_jYzzXv7cLQT2esCGyllId4VyLfhFAAAAAAAAAAAAAAAAAAAAAAAAAAAAIKGyl2ywymSpwYFfhqMXFwKKL5xfX35993DT6bJymMvopQECAyYgASFYILH8UKPLaAOqOQ19xXfuZmNl-h7AWGerU4aXCb_DMz6JIlgg584AssR7BpnzDEpxGs45jARSZv9SmBgNQ40ChIV7SnM"}},"label":"노트북 가상 키"}
+A POST /api/register/verify → 200 {"ok":true}
+저장한 COSE 공개키 pQECAyYgASFYILH8UKPLaAOqOQ19xXfuZmNl-h7AWGerU4aXCb_DMz6JIlgg584AssR7BpnzDEpxGs45jARSZv9SmBgNQ40ChIV7SnM
+A POST /api/register/options → 200 {"challenge":"Ox9Nnb9lrDeOGvTWZV3RADCRN-xvNHeLnSf4BtgsQdI","rp":{"name":"관찰의 기록","id":"fixture.example"},"user":{"id":"oh1ncT4TJultYeOuQSL0V3zg6a7bjkE6y9RcrsQgq3g","name":"노트 oh1ncT4T","displayName":""},"pubKeyCredParams":[{"alg":-7,"type":"public-key"},{"alg":-257,"type":"public-key"}],"timeout":60000,"attestation":"none","excludeCredentials":[{"id":"obKXbLDKZKnBgV-GoxcXAoovnF9ffn33cNPpsnKYy-g","type":"public-key"}],"authenticatorSelection":{"residentKey":"required","userVerification":"required","requireResidentKey":true},"extensions":{"credProps":true},"hints":[]}
+A POST /api/register/verify → 200 {"ok":true}
+저장한 COSE 공개키 pQECAyYgASFYIO6j9M0jFXsFVA4iVe-Jg40Rn7idGcGx3_7W3B0IU4__IlggKhjYfjA3OHlm69z7TWbrJrBNWGs0spalYadBW5cfCy0
+B POST /api/register/options → 200 {"challenge":"AYiyCwQXDEQv7FNql3--WarFVsqNFKtw9aISrJO7Hxo","rp":{"name":"관찰의 기록","id":"fixture.example"},"user":{"id":"vJHs4GtDr1HdZ9LBBqS7cttbGgZDCRbeeDLxgU9wBjQ","name":"노트 vJHs4GtD","displayName":""},"pubKeyCredParams":[{"alg":-7,"type":"public-key"},{"alg":-257,"type":"public-key"}],"timeout":60000,"attestation":"none","excludeCredentials":[],"authenticatorSelection":{"residentKey":"required","userVerification":"required","requireResidentKey":true},"extensions":{"credProps":true},"hints":[]}
+B POST /api/register/verify → 200 {"ok":true}
+저장한 COSE 공개키 pQECAyYgASFYIMu8ZcL3y1mpgWYDl2_AdILJSXnUjfLn1RQ9g89m0rMGIlggtSLQoExXN6M6Dw-VT71BJWKW_iDSV3nrdNORIb8fbrM
+A GET /api/keys → 200 [{"id":"obKXbLDKZKnBgV-GoxcXAoovnF9ffn33cNPpsnKYy-g","label":"노트북 가상 키","created":"2026-12-14T06:24:24.297Z"},{"id":"G8dmuceQk48q9vwLNMBGO_O6_6AYQUjUnQCToEPutI4","label":"예비 가상 키","created":"2026-12-14T06:24:24.303Z"}]
+A POST /api/logout → 200 {"ok":true}
+A GET /api/notes → 401 {"error":"패스키 로그인이 필요합니다."}
+A POST /api/login/options → 200 {"rpId":"fixture.example","challenge":"srdzcvO6uMJfmL3ujw5zkX0_ZXVEyZU-021aI20MK9w","timeout":60000,"userVerification":"required"}
+A POST /api/login/verify → 401 {"error":"서명을 확인할 수 없습니다."}
+A POST /api/login/options → 200 {"rpId":"fixture.example","challenge":"tPYfUXL_h7NQD6lzdTlYXOln7oi3zyf2lD35Txs8tMQ","timeout":60000,"userVerification":"required"}
+A POST /api/login/verify → 200 {"ok":true}
+동일 요청 재전송 POST /api/login/verify → 401 {"error":"인증 요청이 만료되었거나 이미 사용되었습니다."}
+A GET /api/notes → 200 {"account":"oh1ncT4TJultYeOuQSL0V3zg6a7bjkE6y9RcrsQgq3g","items":[{"title":"개인 회고","body":"관찰 결과를 한 줄씩 정리해 보았다. · EyZ9kDok"},{"title":"지원 목록","body":"가상의 별숲 연구소를 후보에 적었다. · EyZ9kDok"},{"title":"프로젝트 메모","body":"달빛 온실의 센서 배치도를 그렸다. · EyZ9kDok"}]}
+B GET /api/notes → 200 {"account":"vJHs4GtDr1HdZ9LBBqS7cttbGgZDCRbeeDLxgU9wBjQ","items":[{"title":"개인 회고","body":"관찰 결과를 한 줄씩 정리해 보았다. · jEJjDz8Y"},{"title":"지원 목록","body":"가상의 별숲 연구소를 후보에 적었다. · jEJjDz8Y"},{"title":"프로젝트 메모","body":"달빛 온실의 센서 배치도를 그렸다. · jEJjDz8Y"}]}
+A GET /api/notes/vJHs4GtDr1HdZ9LBBqS7cttbGgZDCRbeeDLxgU9wBjQ → 403 {"error":"이 계정의 자료를 열 권한이 없습니다."}
+B GET /api/notes → 200 {"account":"vJHs4GtDr1HdZ9LBBqS7cttbGgZDCRbeeDLxgU9wBjQ","items":[{"title":"개인 회고","body":"관찰 결과를 한 줄씩 정리해 보았다. · jEJjDz8Y"},{"title":"지원 목록","body":"가상의 별숲 연구소를 후보에 적었다. · jEJjDz8Y"},{"title":"프로젝트 메모","body":"달빛 온실의 센서 배치도를 그렸다. · jEJjDz8Y"}]}
+B GET /api/notes/oh1ncT4TJultYeOuQSL0V3zg6a7bjkE6y9RcrsQgq3g → 403 {"error":"이 계정의 자료를 열 권한이 없습니다."}
+A GET /api/notes → 200 {"account":"oh1ncT4TJultYeOuQSL0V3zg6a7bjkE6y9RcrsQgq3g","items":[{"title":"개인 회고","body":"관찰 결과를 한 줄씩 정리해 보았다. · EyZ9kDok"},{"title":"지원 목록","body":"가상의 별숲 연구소를 후보에 적었다. · EyZ9kDok"},{"title":"프로젝트 메모","body":"달빛 온실의 센서 배치도를 그렸다. · EyZ9kDok"}]}
+A GET /api/notes?account=vJHs4GtDr1HdZ9LBBqS7cttbGgZDCRbeeDLxgU9wBjQ → 200 {"account":"oh1ncT4TJultYeOuQSL0V3zg6a7bjkE6y9RcrsQgq3g","items":[{"title":"개인 회고","body":"관찰 결과를 한 줄씩 정리해 보았다. · EyZ9kDok"},{"title":"지원 목록","body":"가상의 별숲 연구소를 후보에 적었다. · EyZ9kDok"},{"title":"프로젝트 메모","body":"달빛 온실의 센서 배치도를 그렸다. · EyZ9kDok"}]}
+A POST /api/keys/delete → 200 {"ok":true}
+A POST /api/logout → 200 {"ok":true}
+A POST /api/login/options → 200 {"rpId":"fixture.example","challenge":"xnrLjBEJJdciGyHNNBb1wOPVbQxGGZ1f2JkMpTK6Xu0","timeout":60000,"userVerification":"required"}
+A POST /api/login/verify → 401 {"error":"이 계정에서 사용할 수 없는 패스키입니다."}
+A POST /api/login/options → 200 {"rpId":"fixture.example","challenge":"0AaX2tMqgaLCXYiP7tuQfi3vpqoww30G4NO6btOOzTM","timeout":60000,"userVerification":"required"}
+A POST /api/login/verify → 200 {"ok":true}
+A GET /api/notes → 200 {"account":"oh1ncT4TJultYeOuQSL0V3zg6a7bjkE6y9RcrsQgq3g","items":[{"title":"개인 회고","body":"관찰 결과를 한 줄씩 정리해 보았다. · EyZ9kDok"},{"title":"지원 목록","body":"가상의 별숲 연구소를 후보에 적었다. · EyZ9kDok"},{"title":"프로젝트 메모","body":"달빛 온실의 센서 배치도를 그렸다. · EyZ9kDok"}]}
+A POST /api/keys/delete → 409 {"error":"삭제할 수 없습니다. 계정에 패스키 한 개 이상이 필요합니다."}
+교차 권한 검사 전후 A 3→3, B 3→3. 삭제한 키 401, 남은 키 200. 모든 단언 통과.

@@ -1,0 +1,11 @@
+import {build} from 'esbuild';
+import {readFile,writeFile,mkdir,cp} from 'node:fs/promises';
+const assets={};
+for(const [path,type,file] of [['/','text/html','public/index.html'],['/style.css','text/css','public/style.css'],['/script.js','text/javascript','public/script.js'],['/vault.js','text/javascript','public/vault.js']])assets[path]=[type,await readFile(file,'utf8')];
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const files=['auth.js','public/vault.js','public/index.html','public/style.css','public/script.js','drizzle/0000_auth.sql','worker.js','build.mjs','local.mjs','sqlite.mjs','test.mjs','package.json','README.md','evidence.txt'];
+assets['/source']=['text/html','<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>인증 구현 소스</title><style>body{font:17px/1.6 system-ui;max-width:60rem;margin:auto;padding:2rem;color:#183a34}li{margin:.4em}a{color:#074f46}</style><h1>인증 구현 소스</h1><p>서버 처리는 auth.js, 화면에서 인증기를 호출하는 부분은 public/vault.js에 있습니다.</p><ul>'+files.map(f=>'<li><a href="/source/'+f+'">'+esc(f)+'</a></li>').join('')+'</ul><a href="/">소개 페이지</a></html>'];
+for(const f of files)assets['/source/'+f]=['text/plain',await readFile(f,'utf8')];
+await mkdir('dist/server',{recursive:true});
+await build({entryPoints:['worker.js'],bundle:true,format:'esm',platform:'browser',target:'es2022',outfile:'dist/server/index.js',define:{SITE_ASSETS:JSON.stringify(assets)}});
+await cp('.openai','dist/.openai',{recursive:true});await cp('drizzle','dist/drizzle',{recursive:true});
