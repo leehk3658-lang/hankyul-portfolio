@@ -6,6 +6,12 @@ let editor;
 let loadingEditor = false;
 let filters = {q:'',status:'',priority:'',tag:'',sort:'due'};
 let period = {from:'',to:''};
+const initialDate = new URL(location.href).searchParams.get('date');
+let activeDate = /^\d{4}-\d{2}-\d{2}$/.test(initialDate || '') &&
+  Number.isFinite(Date.parse(initialDate)) &&
+  new Date(initialDate).toISOString().slice(0,10) === initialDate ? initialDate : null;
+let visibleMonth;
+let mode = 'diary';
 const priorities = ['높음','보통','낮음'];
 const today = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
 const kst = value => new Date(Date.parse(value)+9*3600000).toISOString().slice(0,16);
@@ -33,6 +39,12 @@ async function api(body) {
 async function refresh() {
   data = await api();
   if (!plan()) selected = data.plans.find(row=>!row.deleted)?.id;
+  if (!activeDate) {
+    const days = [...dateRecords().keys()].sort();
+    const now = today();
+    activeDate = days.includes(now) ? now : days.at(-1) || now;
+  }
+  visibleMonth ??= activeDate.slice(0,7);
   render();
 }
 function status(text,error=false) {
@@ -115,7 +127,10 @@ $('editor').onsubmit=async event=>{
     $('save').disabled=false;
   }
 };
-$('new-plan').onclick=()=>open('plans','새 계획');
+$('new-plan').onclick=()=>open('plans','새 계획',mode==='diary' && activeDate
+  ? {start_date:activeDate,end_date:activeDate} : {});
+$('view-diary').onclick=()=>{mode='diary';render();};
+$('view-plans').onclick=()=>{mode='plans';render();};
 $('export').onclick=async ()=>{
   try {
     const records=await api();
@@ -174,6 +189,7 @@ function jump(id) {
 function showReview(current,tasks,completed,runsByTask) {
   const review=data.reviews.find(row=>row.plan_id===current.id);
   const box=panel('See · 회고',button(review?'개선점 수정':'개선점 기록',()=>open('reviews','회고 개선점',review||{},{id:current.id})));
+  box.id='plan-review';
   const dates=el('div',undefined,'filters');
   for (const [key,label] of [['from','마감일 시작'],['to','마감일 끝']]) {
     const wrapper=el('label',label);
@@ -230,6 +246,16 @@ function showReview(current,tasks,completed,runsByTask) {
   return box;
 }
 function render() {
+  if (!data) return;
+  const diaryMode=mode==='diary';
+  $('diary').hidden=!diaryMode;
+  $('plan-layout').hidden=diaryMode;
+  $('view-diary').setAttribute('aria-pressed',String(diaryMode));
+  $('view-plans').setAttribute('aria-pressed',String(!diaryMode));
+  if (diaryMode) {
+    renderDiary();
+    return;
+  }
   const list=$('plans'); list.replaceChildren(); list.className='plan-list';
   for (const row of data.plans.filter(p=>!p.deleted)) {
     list.append(button(row.title,()=>{selected=row.id;filters={q:'',status:'',priority:'',tag:'',sort:'due'};period={from:'',to:''};metric=null;render();},row.id===selected?'selected':'quiet'));
@@ -292,4 +318,159 @@ function render() {
   doing.append(filterBar,cards); showTasks();
   view.append(planning,doing,showReview(current,tasks,completed,runsByTask));
 }
+function dateRecords() {
+  const plans = new Map(data.plans.filter(p=>!p.deleted).map(p=>[p.id,p]));
+  const tasks = new Map(data.tasks.filter(t=>!t.deleted && plans.has(t.plan_id)).map(t=>[t.id,t]));
+  const days = new Map();
+  function entry(day) {
+    if (!days.has(day)) days.set(day,{tasks:[],runs:[]});
+    return days.get(day);
+  }
+  for (const task of tasks.values()) entry(task.due).tasks.push(task);
+  for (const run of data.runs) {
+    if (tasks.has(run.task_id)) entry(kst(run.started).slice(0,10)).runs.push(run);
+  }
+  return days;
+}
+const dateLabel = new Intl.DateTimeFormat('ko-KR',{
+  year:'numeric',month:'long',day:'numeric',weekday:'long',timeZone:'UTC',
+});
+function setDay(day) {
+  activeDate=day;
+  visibleMonth=day.slice(0,7);
+  const url=new URL(location.href);
+  url.searchParams.set('date',day);
+  history.replaceState(null,'',url);
+  render();
+}
+function shiftDate(day,offset) {
+  const date=new Date(day+'T12:00:00Z');
+  date.setUTCDate(date.getUTCDate()+offset);
+  return date.toISOString().slice(0,10);
+}
+function showPlan(id,target) {
+  selected=id;
+  mode='plans';
+  metric=null;
+  filters={q:'',status:'',priority:'',tag:'',sort:'due'};
+  period={from:'',to:''};
+  if (target) jump(target);
+  else {
+    render();
+    $('workspace').scrollIntoView({block:'nearest'});
+  }
+}
+function renderDiary() {
+  const records=dateRecords();
+  const currentDay=records.get(activeDate) || {tasks:[],runs:[]};
+  const now=today();
+  const first=visibleMonth+'-01';
+  const [year,month]=visibleMonth.split('-').map(Number);
+  const planDate=day=>new Date(day+'T12:00:00Z');
+  const calendar=el('section',undefined,'calendar-page');
+  const calendarHeading=el('div',undefined,'calendar-heading');
+  const controls=el('div',undefined,'calendar-controls');
+  for (const [label,offset] of [['이전 달',-1],['다음 달',1]]) {
+    controls.append(button(label,()=>{
+      const date=planDate(first);
+      date.setUTCMonth(date.getUTCMonth()+offset);
+      visibleMonth=date.toISOString().slice(0,7);
+      render();
+      $('diary').querySelectorAll('.calendar-controls button')[offset===-1?0:1].focus();
+    }));
+  }
+  calendarHeading.append(el('h2',year+'년 '+month+'월'),controls);
+  calendar.append(calendarHeading);
+  const grid=el('div',undefined,'month-grid');
+  for (const label of ['일','월','화','수','목','금','토']) grid.append(el('span',label,'week-label'));
+  const start=shiftDate(first,-planDate(first).getUTCDay());
+  const monthEnd=planDate(first);
+  monthEnd.setUTCMonth(monthEnd.getUTCMonth()+1,0);
+  const count=Math.ceil((planDate(first).getUTCDay()+monthEnd.getUTCDate())/7)*7;
+  for (let i=0;i<count;i++) {
+    const day=shiftDate(start,i);
+    const value=records.get(day);
+    const control=button(String(Number(day.slice(-2))),()=>{
+      setDay(day);
+      $('diary').querySelector('[aria-pressed="true"]').focus();
+    },'day'+(day.startsWith(visibleMonth)?'':' adjacent')+(value?' has-record':''));
+    control.setAttribute('aria-label',dateLabel.format(planDate(day))+(value?' 기록 있음':''));
+    control.setAttribute('aria-pressed',String(day===activeDate));
+    if (day===now) control.setAttribute('aria-current','date');
+    grid.append(control);
+  }
+  calendar.append(grid);
+  const calendarFooter=el('div',undefined,'calendar-footer');
+  calendarFooter.append(el('span','● 기록이 있는 날','calendar-key'),button('오늘',()=>setDay(now)));
+  calendar.append(calendarFooter);
+  const latest=[...records.keys()].sort().at(-1);
+  if (latest && latest!==activeDate) calendar.append(button('최근 기록 열기',()=>setDay(latest),'recent'));
+
+  const paper=el('section',undefined,'diary-page');
+  const heading=el('div',undefined,'day-heading');
+  const pageControls=el('div',undefined,'calendar-controls');
+  for (const [label,offset] of [['이전 날짜',-1],['다음 날짜',1]]) {
+    pageControls.append(button(label,()=>{
+      setDay(shiftDate(activeDate,offset));
+      $('diary').querySelectorAll('.day-heading button')[offset===-1?0:1].focus();
+    }));
+  }
+  heading.append(el('h2',dateLabel.format(planDate(activeDate))),pageControls);
+  paper.append(heading);
+
+  const runTasks=new Map(data.tasks.map(t=>[t.id,t]));
+  const related=new Set([...currentDay.tasks.map(t=>t.plan_id),...currentDay.runs.map(r=>runTasks.get(r.task_id).plan_id)]);
+  const plans=data.plans.filter(p=>!p.deleted && (related.has(p.id) || p.start_date<=activeDate && p.end_date>=activeDate));
+  const completed=new Map(data.completions.map(row=>[row.task_id,row]));
+  const planSection=el('section',undefined,'diary-section plan-section');
+  planSection.append(el('h3','Plan · 계획'));
+  if (!plans.length) planSection.append(el('p','이 날짜에 연결된 계획이 없습니다.','meta'));
+  for (const row of plans) {
+    const line=el('div',undefined,'diary-line');
+    line.append(button(row.title,()=>showPlan(row.id),'text-button'),
+      button('+ 할 일',()=>open('tasks','할 일 추가',{due:activeDate},{plan_id:row.id})));
+    planSection.append(line);
+  }
+  paper.append(planSection);
+
+  const doing=el('section',undefined,'diary-section do-section');
+  doing.append(el('h3','Do · 할 일과 실행'));
+  if (!currentDay.tasks.length && !currentDay.runs.length) doing.append(el('p','이 날짜에 할 일이나 실행 기록이 없습니다.','meta'));
+  for (const task of currentDay.tasks.toSorted((a,b)=>a.title.localeCompare(b.title,'ko'))) {
+    const line=el('div',undefined,'diary-line diary-task');
+    const summary=el('div');
+    const done=completed.has(task.id);
+    summary.append(button(task.title,()=>showPlan(task.plan_id,'task-'+task.id),'text-button'),
+      el('p',(done?'완료':'진행 중')+' · 예상 '+task.estimate+'분',done?'done meta':'meta'));
+    line.append(summary,button(done?'완료 취소':'완료',event=>mutate({table:'tasks',id:task.id,action:done?'reopen':'complete'},event.currentTarget)));
+    doing.append(line);
+  }
+  for (const run of currentDay.runs.toSorted((a,b)=>a.started.localeCompare(b.started))) {
+    const task=runTasks.get(run.task_id);
+    const line=el('div',undefined,'diary-line');
+    line.append(el('span',kst(run.started).slice(11)+' · '+run.minutes+'분','run-time'),
+      button(task.title,()=>showPlan(task.plan_id,'run-'+run.id),'text-button'));
+    doing.append(line);
+    if (run.blocker) doing.append(el('p','막힘 · '+run.blocker,'meta'));
+  }
+  paper.append(doing);
+
+  const seeing=el('section',undefined,'diary-section see-section');
+  seeing.append(el('h3','See · 회고'));
+  const estimated=currentDay.tasks.reduce((sum,t)=>sum+t.estimate,0);
+  const actual=currentDay.runs.reduce((sum,r)=>sum+r.minutes,0);
+  seeing.append(el('p','완료 '+currentDay.tasks.filter(t=>completed.has(t.id)).length+'/'+currentDay.tasks.length+
+    '건 · 예상 '+estimated+'분 · 실제 '+actual+'분','daily-stats'));
+  for (const row of plans) {
+    const review=data.reviews.find(r=>r.plan_id===row.id);
+    if (review) seeing.append(el('p',review.improvement,'daily-review'));
+  }
+  if (plans.length===1) seeing.append(button('계획 회고 열기',()=>showPlan(plans[0].id,'plan-review')));
+  paper.append(seeing);
+
+  const spread=el('div',undefined,'diary-spread');
+  spread.append(calendar,paper);
+  $('diary').replaceChildren(spread);
+}
+
 refresh().then(()=>status('')).catch(error=>status(error.message,true));
