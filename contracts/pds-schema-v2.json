@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "storage": "Cloudflare D1 (SQLite), server-side",
+  "tables": {
+    "plans": {"id":"TEXT PK UUID","title":"TEXT","start_date":"TEXT date","end_date":"TEXT date","priority":"TEXT enum","criteria":"TEXT","estimate":"INTEGER minutes","from_review":"TEXT nullable FK reviews.plan_id","deleted":"INTEGER boolean"},
+    "plan_history": {"revision":"INTEGER PK autoincrement","plan_id":"TEXT FK plans.id","title":"TEXT","start_date":"TEXT date","end_date":"TEXT date","priority":"TEXT enum","criteria":"TEXT","estimate":"INTEGER minutes","changed_at":"TEXT SQLite UTC timestamp"},
+    "tasks": {"id":"TEXT PK UUID","plan_id":"TEXT FK plans.id","title":"TEXT","due":"TEXT date","priority":"TEXT enum","tag":"TEXT","estimate":"INTEGER minutes","deleted":"INTEGER boolean"},
+    "completions": {"task_id":"TEXT PK and FK tasks.id","completed_at":"TEXT SQLite UTC timestamp"},
+    "runs": {"id":"TEXT PK UUID","task_id":"TEXT FK tasks.id","started":"TEXT ISO UTC","ended":"TEXT ISO UTC","minutes":"INTEGER minutes","blocker":"TEXT"},
+    "reviews": {"plan_id":"TEXT PK and FK plans.id","improvement":"TEXT"}
+  },
+  "rules": {
+    "calendar_dates": "YYYY-MM-DD, Asia/Seoul. Plan start and end are inclusive.",
+    "execution_times": "Enter datetime-local values in Asia/Seoul. Store ISO 8601 UTC. Display Asia/Seoul. End must be after start. Duration equals elapsed whole minutes at input minute precision.",
+    "system_timestamps": "SQLite CURRENT_TIMESTAMP in UTC, YYYY-MM-DD HH:mm:ss.",
+    "review_period": "Inclusive optional range on task due date. The selected plan is always required. Include all executions of each matching task.",
+    "review_counts": "Exclude soft-deleted tasks or plans. Planned counts matching tasks. Completed counts the current completion relation. Overdue counts only incomplete tasks with due date before today's Seoul date. Blocked counts distinct tasks with at least one nonblank blocker.",
+    "review_times": "Sum estimates of matching tasks and actual minutes of their executions. Difference equals actual minus expected. Empty sets sum to zero.",
+    "history": "A plan edit snapshots its previous editable fields and updates the original UUID in one atomic batch.",
+    "completion": "One active completion per task enforced by primary key. Reopening removes the active completion.",
+    "deletion": "Plans and tasks use soft deletion. Executions are physically deleted when explicitly removed.",
+    "next_plan": "A new plan created from a review stores its source review FK and copies the improvement into the editable success criteria."
+  }
+}
